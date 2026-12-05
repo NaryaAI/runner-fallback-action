@@ -45,6 +45,19 @@ are not enough free primaries, for example if you are adding self-hosted primari
 | -------------------- | ----------------------------------------------- |
 | `primaries-required` | minimum non-busy primaries count, else fallback |
 
+Runners created by an [Actions Runner Controller](https://github.com/actions/actions-runner-controller)
+scale set have no labels in the REST API: GitHub keeps the labels on the scale set, not on its
+runners. Recognize them by name instead. ARC names them `<scale set>-runner-<suffix>`. When the
+prefix is set, labels are ignored for matching and `primary-runner` is only what the job runs on
+(the scale set name).
+
+|       Name                   |                     Description                               |
+| ---------------------------- | ------------------------------------------------------------- |
+| `primary-runner-name-prefix` | match primary runners by name prefix, e.g. `my-scale-set-runner-` |
+
+With ARC, idle runners are the scale set's `minRunners` buffer until it reaches `maxRunners`, so
+`primaries-required: 1` falls back only when the scale set is saturated.
+
 You may want the action to use the fallback runner, if correctly configured, if there are any
 errors at all. This makes it so the action won't block CI runs even if (for example) the
 github token is unavailable or expires. Default is false.
