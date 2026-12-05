@@ -1,0 +1,44 @@
+# Reusable workflow: picks ci-reliablesite (NaryaAI's ARC scale set) when it
+# has an idle runner, otherwise ubuntu-latest.
+#
+#   jobs:
+#     runner:
+#       uses: NaryaAI/runner-fallback-action/.github/workflows/ci-reliablesite.yml@<commit>
+#       secrets: inherit
+#     build:
+#       needs: runner
+#       runs-on: ${{ fromJSON(needs.runner.outputs.runner) }}
+#
+# RUNNER_FALLBACK_TOKEN: token with Organization "Self-hosted runners: Read".
+# If it is missing or fails, jobs fall back to ubuntu-latest.
+name: Select ci-reliablesite runner
+
+on:
+  workflow_call:
+    secrets:
+      RUNNER_FALLBACK_TOKEN:
+        required: false
+    outputs:
+      runner:
+        description: JSON array for runs-on, e.g. ["ci-reliablesite"] or ["ubuntu-latest"]
+        value: ${{ jobs.select.outputs.runner }}
+
+permissions: {}
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.select.outputs.use-runner }}
+    steps:
+      - id: select
+        uses: NaryaAI/runner-fallback-action@e9a41f7e3e7c7698f4f68e803df4b699c94c1b1c
+        with:
+          organization: NaryaAI
+          primary-runner: ci-reliablesite
+          primary-runner-name-prefix: ci-reliablesite-runner-
+          primaries-required: 1
+          fallback-runner: ubuntu-latest
+          fallback-on-error: true
+          github-token: ${{ secrets.RUNNER_FALLBACK_TOKEN }}
